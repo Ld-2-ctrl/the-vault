@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>THE VAULT</title>
+<style>
+body { background: #0a0a0a; color: white; font-family: Arial; text-align: center; }
+#multiplier { font-size: 80px; color: gold; }
+button { padding: 15px 30px; font-size: 18px; margin: 10px; cursor: pointer; }
+#joinBtn { background: gold; }
+#stealBtn { background: red; color: white; }
+</style>
+</head>
+<body>
+<h1>THE VAULT</h1>
+<div id="multiplier">1.00x</div>
+<div id="status">WAITING FOR PLAYERS</div>
+<br>
+<input id="nameInput" placeholder="Enter name">
+<button id="joinBtn" onclick="join()">JOIN</button>
+<br>
+<button id="stealBtn" onclick="steal()">STEAL & RUN</button>
+<h3>PLAYERS</h3>
+<div id="playerList"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+function join() {
+  const name = document.getElementById('nameInput').value;
+  if (!name) { alert('Enter a name!'); return; }
+  socket.emit('join', name);
+}
+function steal() {
+  socket.emit('steal');
+}
+socket.on('tick', (d) => {
+  document.getElementById('multiplier').textContent = d.multiplier + 'x';
+});
+socket.on('gameStart', () => {
+  document.getElementById('status').textContent = 'GAME RUNNING - STEAL NOW!';
+});
+socket.on('youStole', (d) => {
+  alert('You stole ' + d.amount);
+});
+socket.on('playerList', (players) => {
+  let html = '';
+  for (let id in players) {
+    html += players[id].name + ' - ' + players[id].balance + ' | ';
+  }
+  document.getElementById('playerList').textContent = html;
+});
+socket.on('gameEnd', (d) => {
+  if (d.result === 'locked') {
+    document.getElementById('status').textContent = 'VAULT LOCKED!';
+  }
+});
+</script>
+</body>
+</html>
